@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="動作解析アンケート">
+<meta name="theme-color" content="#4338ca">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<title>マーカーレス動作解析 患者アンケート（術後1年目）</title>
+<style>
+:root{
+  --bg:#f6f7fb; --card:#ffffff; --ink:#1d2233; --muted:#555d73;
+  --primary:#4338ca; --primary-dark:#312e81; --primary-soft:#e8e7fb;
+  --teal:#0d9488; --teal-dark:#0f766e; --teal-soft:#dcf3f0;
+  --accent:#0d9488; --line:#d3d6e6; --danger:#b3402f; --danger-soft:#fbeae7;
+  --shadow:0 3px 14px rgba(35,33,90,.10);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none !important}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);min-height:100vh;min-height:100dvh;
+  font-family:'Hiragino Kaku Gothic ProN','Hiragino Sans','Yu Gothic','YuGothic',Meiryo,'Noto Sans CJK JP',sans-serif;
+  font-size:20px;line-height:1.6;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font-family:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:4px solid #f0b84a;outline-offset:2px}
+
+.wrap{max-width:1040px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left))}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;margin-bottom:8px}
+.brand{font-size:17px;color:var(--muted);font-weight:700;min-width:0}
+.stafflink{background:#fff;border:1px solid #b9bcd1;color:#555d73;border-radius:10px;font-size:15px;padding:6px 14px;min-height:40px;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:8px;background:var(--teal-soft);color:var(--teal-dark);border:1px solid #a9ddd7;border-radius:999px;padding:6px 16px;font-size:17px;font-weight:700;white-space:nowrap}
+.pill::before{content:"";width:11px;height:11px;border-radius:50%;background:#16a34a;display:inline-block}
+.pill.offline::before{background:#d97706}
+
+.card{background:var(--card);border-radius:20px;box-shadow:var(--shadow);padding:26px 28px;margin:14px 0;border:1px solid #e4e5f0}
+h1{font-size:34px;line-height:1.35;margin:10px 0 6px;color:var(--primary-dark)}
+h2{font-size:27px;margin:0 0 12px;color:var(--primary-dark)}
+h3{font-size:22px;margin:0 0 10px}
+.lead{font-size:21px;color:#343a4d;margin:6px 0 14px}
+.muted{color:var(--muted)}
+.small{font-size:16px}
+.center{text-align:center}
+
+/* Home */
+.home-head{text-align:center;padding:10px 0 4px}
+.badges{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:12px}
+.badge{display:inline-block;border-radius:999px;padding:3px 16px;font-size:17px;font-weight:800}
+.badge.year{background:var(--primary);color:#fff}
+.badge.off{background:var(--teal-soft);color:var(--teal-dark);border:1px solid #a9ddd7}
+.badge.ver{background:#eceef6;color:#555d73}
+.hero{display:flex;justify-content:center;margin:6px 0 0}
+.startbox{display:flex;flex-direction:column;align-items:center;gap:10px;margin:22px auto 6px;max-width:640px}
+.startbox .btn{width:100%}
+.parts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.part{background:#fafaff;border:1px solid #e0e1f2;border-radius:16px;padding:14px 16px}
+.part .pt{font-size:17px;font-weight:800;color:var(--primary-dark);word-break:auto-phrase;line-break:strict}
+.part .pd{font-size:16px;color:var(--muted);margin-top:2px;word-break:auto-phrase;line-break:strict}
+
+/* Progress */
+.progress{margin:6px 0 14px}
+.progress .row{display:flex;justify-content:space-between;gap:10px;font-size:17px;color:var(--muted);font-weight:700;margin-bottom:6px}
+.bar{height:14px;background:#e3e4f1;border-radius:999px;overflow:hidden}
+.bar > i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--primary));border-radius:999px;transition:width .25s}
+.secsteps{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.secsteps span{font-size:14px;padding:2px 10px;border-radius:999px;background:#eaebf3;color:#555d73}
+.secsteps span.cur{background:var(--primary);color:#fff;font-weight:700}
+.secsteps span.done{background:#d6d4f5;color:var(--primary-dark)}
+.secsteps span.skip{text-decoration:line-through;opacity:.7}
+
+/* Consent */
+.consent{background:#fbfbfe;border:2px solid #d9daf0;border-radius:16px;padding:16px 20px;font-size:19px}
+.consent ul{margin:0;padding-left:1.3em}
+.consent li{margin:8px 0}
+.consent strong{color:var(--primary-dark)}
+.check{display:flex;align-items:flex-start;gap:14px;margin:16px 0 6px;padding:16px 18px;border:3px solid var(--primary);border-radius:16px;background:var(--primary-soft);font-size:21px;font-weight:700;cursor:pointer}
+.check input{width:34px;height:34px;flex:none;margin-top:2px;accent-color:var(--primary)}
+.field{margin:18px 0}
+.field > label,.field > .lbl{display:block;font-size:21px;font-weight:800;margin-bottom:8px}
+.req{display:inline-block;background:var(--danger);color:#fff;font-size:14px;border-radius:6px;padding:0 8px;margin-left:8px;vertical-align:middle}
+input[type=text],textarea{width:100%;font-size:26px;padding:12px 16px;border:2px solid #a3a7c4;border-radius:14px;background:#fff;color:var(--ink)}
+input.hid{max-width:420px;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+textarea{font-size:21px;min-height:170px;resize:vertical;line-height:1.6}
+.hint{font-size:16px;color:var(--muted);margin-top:4px}
+.opts{display:flex;flex-wrap:wrap;gap:12px}
+.opt{flex:1 1 150px;min-height:68px;font-size:22px;font-weight:700;border:2px solid #a3a7c4;border-radius:16px;background:#fff;color:var(--ink);padding:10px 14px}
+.opt.sel{background:var(--primary);border-color:var(--primary-dark);color:#fff;box-shadow:inset 0 0 0 3px #fff}
+.err{color:var(--danger);font-weight:700;font-size:18px;margin-top:6px}
+
+/* Question */
+.qcard{padding:24px 28px}
+.secname{display:inline-block;background:var(--primary-soft);color:var(--primary-dark);border-radius:10px;padding:3px 14px;font-size:18px;font-weight:800;margin-bottom:10px}
+.secname.p3{background:var(--teal-soft);color:var(--teal-dark)}
+.qtext{font-size:29px;font-weight:800;line-height:1.45;margin:4px 0 20px}
+.qnum{color:var(--primary);margin-right:8px}
+.scale{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.sbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;border:3px solid #a3a7c4;border-radius:18px;background:#fff;color:var(--ink);padding:12px 6px}
+.sbtn .n{font-size:40px;font-weight:800;line-height:1;color:var(--primary-dark)}
+.sbtn .lw{display:inline-block}
+.sbtn .l{font-size:18px;font-weight:700;text-align:center;line-height:1.35;word-break:auto-phrase;line-break:strict}
+.sbtn.sel{background:var(--primary);border-color:var(--primary-dark);color:#fff}
+.sbtn.sel .n{color:#fff}
+.scalelegend{display:flex;justify-content:space-between;font-size:15px;color:var(--muted);margin-top:8px}
+.skiprow{display:flex;justify-content:flex-end;margin-top:14px}
+.skipbtn{background:#fff;border:2px dashed #8b90b3;color:#4b5169;border-radius:12px;font-size:17px;font-weight:700;padding:8px 18px;min-height:48px}
+
+.nav{display:flex;justify-content:space-between;gap:14px;margin-top:22px}
+.btn{min-height:64px;font-size:22px;font-weight:800;border-radius:16px;padding:10px 28px;border:2px solid transparent}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary-dark);min-width:220px}
+.btn.primary:disabled{background:#aeacd6;border-color:#aeacd6}
+.btn.teal{background:var(--teal);color:#fff;border-color:var(--teal-dark)}
+.btn.ghost{background:#fff;color:var(--primary-dark);border-color:#a3a7c4}
+.btn.big{min-height:84px;font-size:26px;padding:14px 40px}
+.btn.danger{background:#fff;color:var(--danger);border-color:var(--danger)}
+.btn.danger.solid{background:var(--danger);color:#fff}
+.btn.amber{background:#b7791f;color:#fff}
+.btn.sm{min-height:44px;font-size:16px;padding:6px 14px;border-radius:10px;min-width:0}
+
+/* Thanks */
+.thanks{text-align:center;padding:40px 24px}
+.thanks .mark{width:110px;height:110px;border-radius:50%;background:var(--teal-soft);margin:0 auto 18px;display:flex;align-items:center;justify-content:center}
+.thanks h1{font-size:38px;word-break:auto-phrase;line-break:strict}
+.thanks .lead{word-break:auto-phrase;line-break:strict}
+
+/* Admin */
+.admin h1{font-size:30px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 6px}
+.tab{min-height:52px;font-size:19px;font-weight:800;border-radius:14px 14px 0 0;border:2px solid #c6c8dc;border-bottom:none;background:#eaebf3;color:#444b62;padding:8px 22px}
+.tab.cur{background:#fff;color:var(--primary-dark);border-color:var(--primary)}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0 10px}
+.seg{display:inline-flex;border:2px solid var(--primary);border-radius:12px;overflow:hidden}
+.seg button{border:none;background:#fff;color:var(--primary-dark);font-size:17px;font-weight:700;padding:8px 18px;min-height:46px}
+.seg button + button{border-left:1px solid #d6d4f5}
+.seg button.cur{background:var(--primary);color:#fff}
+.toggle{display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:700}
+.toggle input{width:24px;height:24px;accent-color:var(--primary)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid #e2e3f0;border-radius:16px;padding:14px 16px;box-shadow:var(--shadow)}
+.kpi .k{font-size:15px;color:var(--muted);font-weight:700}
+.kpi .v{font-size:34px;font-weight:800;color:var(--primary-dark);line-height:1.2}
+.kpi .s{font-size:14px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:17px;background:#fff}
+th,td{border:1px solid #dcdeed;padding:8px 10px;text-align:center;vertical-align:middle}
+th{background:var(--primary-soft);color:var(--primary-dark);font-weight:800;white-space:nowrap}
+td.l,th.l{text-align:left}
+td.hid{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.nowrap{white-space:nowrap}
+td.free{text-align:left;min-width:240px;max-width:320px}
+td.proc{white-space:nowrap}
+.listtable{min-width:980px}
+.sample-badge{display:inline-block;background:#fef3c7;color:#8a5a12;border:1px solid #f0c36b;border-radius:6px;font-size:13px;padding:0 6px;font-weight:800;margin-left:6px;white-space:nowrap}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.notice{background:#fff8e6;border:2px solid #f0c36b;border-radius:14px;padding:12px 16px;font-size:17px;margin:10px 0}
+.guide ol{padding-left:1.4em}
+.guide li{margin:6px 0}
+code{background:#eeeff6;border-radius:6px;padding:1px 6px;font-size:.92em}
+.chip{display:inline-block;border-radius:999px;padding:1px 12px;font-size:15px;font-weight:700;background:#eaebf3;white-space:nowrap}
+.chip.done{background:var(--teal-soft);color:var(--teal-dark)}
+.chip.none{background:#fbeed6;color:#8a5a12}
+
+/* modal / toast */
+.overlay{position:fixed;inset:0;background:rgba(15,15,40,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:50}
+.dialog{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:26px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dialog h3{font-size:24px}
+.dialog .acts{display:flex;justify-content:flex-end;gap:12px;margin-top:20px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#25245a;color:#fff;padding:12px 22px;border-radius:14px;font-size:18px;font-weight:700;z-index:60;box-shadow:var(--shadow);display:flex;gap:14px;align-items:center;max-width:92vw}
+#toast button{background:#f0b84a;border:none;border-radius:10px;padding:6px 12px;font-weight:800}
+
+/* staff pre-entry / patient consent */
+.staffbadge{display:inline-flex;align-items:center;gap:8px;background:#fff4dc;color:#7a4e0c;border:2px solid #e2b35a;border-radius:12px;padding:8px 16px;font-size:19px;font-weight:800}
+.staffcard{border-top:8px solid #d9a13b}
+.patientcard{border-top:8px solid var(--primary)}
+.readonly-info{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.readonly-info span{background:#eff0f6;color:#444b62;border-radius:999px;padding:3px 14px;font-size:16px}
+.staffback{background:transparent;border:none;color:#6b7086;font-size:15px;text-decoration:underline;padding:8px 12px;min-height:40px}
+
+/* horizontal bar charts (HTML/CSS, fixed font sizes) */
+.charts{display:grid;grid-template-columns:1fr;gap:18px;margin-top:18px}
+.chartbox{background:#fbfbfe;border:1px solid #e2e3f0;border-radius:16px;padding:14px 16px 10px}
+.chartbox h3{font-size:20px;margin-bottom:8px}
+.hbars{--lab:250px;--val:60px;font-size:20px}
+.hscale{position:relative;height:24px;margin-left:calc(var(--lab) + 10px);margin-right:calc(var(--val) + 10px)}
+.hscale-in{position:relative;height:100%}
+.hscale span{position:absolute;transform:translateX(-50%);font-size:15px;color:#555d73;font-weight:700}
+.hrow{display:grid;grid-template-columns:var(--lab) 1fr var(--val);align-items:center;column-gap:10px;min-height:50px}
+.hlab{font-size:20px;font-weight:700;text-align:right;white-space:nowrap;color:#1d2233}
+.htrack{position:relative;height:30px;background:#e9eaf3;border-radius:8px;border-left:3px solid #a3a7c4}
+.hgrid i{position:absolute;top:0;bottom:0;width:1px;background:#d6d8e8}
+.hbar{position:absolute;left:0;top:3px;bottom:3px;border-radius:0 7px 7px 0}
+.hnodata{position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:16px;color:#6b7086;white-space:nowrap}
+.hval{font-size:22px;font-weight:800;text-align:right;color:var(--primary-dark);font-variant-numeric:tabular-nums}
+.hpart{font-size:16px;font-weight:800;color:var(--muted);margin:8px 0 0;padding-top:6px;border-top:1px dashed #d6d8e8}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:15px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:16px;height:16px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+
+@media (max-width:760px){
+  body{font-size:18px}
+  h1{font-size:27px}
+  .parts{grid-template-columns:1fr}
+  .kpis{grid-template-columns:repeat(2,1fr)}
+  .scale{grid-template-columns:1fr;gap:10px}
+  .sbtn{flex-direction:row;justify-content:flex-start;gap:18px;min-height:68px;padding:8px 18px}
+  .sbtn .n{font-size:30px;min-width:36px}
+  .sbtn .l{font-size:20px;text-align:left}
+  .qtext{font-size:24px}
+  .card{padding:18px 16px}
+  .nav .btn{flex:1;padding:10px 12px;min-width:0}
+  .hbars{--lab:204px;--val:50px}
+  .hlab{font-size:18px}
+  .hval{font-size:20px}
+  .hrow{min-height:46px}
+  .staffbadge{font-size:17px}
+}
+@media (max-width:400px){
+  .hbars{--lab:190px;--val:46px}
+  .hlab{font-size:17px}
+}
+@media (max-width:480px){
+  .pill{font-size:14px;padding:5px 10px}
+  .brand{font-size:15px;white-space:normal}
+  .badge{font-size:15px}
+}
+/* phones: put the chart label on its own line above the bar so bars stay readable */
+@media (max-width:480px){
+  .hbars{--lab:auto;--val:auto}
+  .hscale{margin-left:0;margin-right:58px}
+  .hrow{grid-template-columns:1fr auto;grid-template-areas:'lab val' 'track track';row-gap:3px;min-height:0;padding:5px 0 7px}
+  .hlab{grid-area:lab;text-align:left;font-size:18px}
+  .hval{grid-area:val}
+  .htrack{grid-area:track;margin-right:58px}
+}
+@media (orientation:landscape) and (min-width:900px){
+  .sbtn{min-height:160px}
+}
+@media print{ .topbar,.nav,.stafflink{display:none} }
+</style></head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<script>
+'use strict';
+const APP_VERSION = 'v1.0';
+const DB_NAME = 'markerless_mocap_survey_db', STORE = 'responses', LS_KEY = 'markerless_mocap_survey_responses';
+const APP_TITLE = 'マーカーレス動作解析 患者アンケート';
+
+/* ======================= Survey definitions ======================= */
+const PROCEDURES = [
+  {v:'THA', label:'人工股関節（THA）'},
+  {v:'TKA', label:'人工膝関節（TKA）'},
+  {v:'その他', label:'その他'},
+];
+const AGES = ['50代以下','60代','70代','80代以上'];
+const EXPLAINED = [
+  {v:'explained', label:'説明済み（パート2も回答）'},
+  {v:'not_explained', label:'未説明（パート2をスキップ）'},
+];
+function procLabel(v){ const p = PROCEDURES.find(p => p.v === v); return p ? p.label : (v || ''); }
+function explainedLabel(r){ return r.explainedStatus === 'not_explained' ? '未説明' : (r.part2Skipped ? '説明済み（パート2スキップ）' : '説明済み'); }
+
+// 5-point agreement scale, buttons ordered 5 → 1 (top to bottom on phones)
+const SCALE = [
+  {v:5, l:['とても','そう思う']},
+  {v:4, l:['やや','そう思う']},
+  {v:3, l:['どちらとも','いえない']},
+  {v:2, l:['あまり','そう思わない']},
+  {v:1, l:['まったく','そう思わない']},
+];
+const PARTS = [
+  {id:1, name:'パート1', title:'動作解析の受けやすさ・負担感・プライバシー', short:'受けやすさ・安心感', items:[
+    {k:'q1',  n:1,  t:'測定の手順や説明はわかりやすかったですか？', s:'手順のわかりやすさ'},
+    {k:'q2',  n:2,  t:'体にセンサーやマーカーを付けずに測定できたことは、負担が少なく感じましたか？', s:'センサーなしの負担軽減'},
+    {k:'q3',  n:3,  t:'測定にかかった時間は負担になりませんでしたか？', s:'測定時間の負担'},
+    {k:'q4',  n:4,  t:'動作を行う際、体の負担や不安（転倒の怖さなど）は少なかったですか？', s:'動作中の安心感'},
+    {k:'q5',  n:5,  t:'カメラで撮影されることへの抵抗感やプライバシーの不安はありませんでしたか？', s:'撮影の安心感'},
+    {k:'q6',  n:6,  t:'今後も同じ方法で動作解析を受けてもよいと思いますか？', s:'継続受検の意向'},
+  ]},
+  {id:2, name:'パート2', title:'解析結果の説明に対する理解度・満足度', short:'結果説明の理解度', items:[
+    {k:'q7',  n:7,  t:'動作解析の結果（映像やグラフなど）はわかりやすかったですか？', s:'結果のわかりやすさ'},
+    {k:'q8',  n:8,  t:'ご自身の歩き方や体の動かし方の特徴・課題が理解できましたか？', s:'動きの理解度'},
+    {k:'q9',  n:9,  t:'結果の説明を受けて、今後の治療やリハビリへの納得感・意欲が高まりましたか？', s:'リハビリ意欲'},
+    {k:'q10', n:10, t:'動作解析全体を通して満足していますか？', s:'動作解析の満足度'},
+  ]},
+  {id:3, name:'パート3', title:'術後1年目の変化の実感・手術への満足度', short:'術後1年の実感・満足度', items:[
+    {k:'q11', n:11, t:'手術前と比べて、ご自身の歩き方や動作が良くなったと実感していますか？', s:'動作改善の実感'},
+    {k:'q12', n:12, t:'術前と術後1年目の動作解析を比較して見ることで、回復の実感が深まりましたか？', s:'比較による回復実感'},
+    {k:'q13', n:13, t:'術後1年目の今、手術やリハビリの結果に満足していますか？', s:'手術・リハビリ満足度'},
+  ]},
+];
+const ITEMS = PARTS.flatMap(p => p.items.map(it => Object.assign({part:p.id, partName:p.name, partTitle:p.title}, it)));
+const FREE_LABEL = '動作解析や説明について、良かったこと・気になったこと・改善してほしいことがあればご自由にお書きください。（任意）';
+const CIRCLED = '⓪①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭';
+
+const CONSENT_ITEMS = [
+  ['今後の治療成績向上のため、回答内容を', '臨床研究（学会発表・論文作成等）に利用させていただくことがあります', '。'],
+  ['術後の経過を正確に照合するため', '病院IDを使用します', '。'],
+  ['回答データは', 'この端末内にのみ保存され、外部へ送信されることはありません', '。'],
+  ['公表の際は、個人が特定されない形に統計処理されます。'],
+  ['ご協力は任意であり、同意されない場合でも今後の診療に不利益が生じることはありません。'],
+];
+const CONSENT_CHECK = '上記の内容を理解し、回答に同意します';
+
+/* ======================= Storage: IndexedDB with localStorage fallback ======================= */
+let dbPromise = null, useLS = false;
+function openDB(){
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!('indexedDB' in window) || !window.indexedDB) { reject(new Error('no idb')); return; }
+    let req;
+    try { req = indexedDB.open(DB_NAME, 1); } catch (e) { reject(e); return; }
+    req.onupgradeneeded = () => { const db = req.result; if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, {keyPath:'id'}); };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+    req.onblocked = () => reject(new Error('blocked'));
+  }).catch(() => { useLS = true; return null; });
+  return dbPromise;
+}
+function lsRead(){ try { const v = JSON.parse(localStorage.getItem(LS_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+function lsWrite(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+function idbReq(mode, fn){
+  return openDB().then(db => {
+    if (!db) return undefined;
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE, mode); const st = tx.objectStore(STORE);
+      const r = fn(st); let out;
+      if (r) r.onsuccess = () => { out = r.result; };
+      tx.oncomplete = () => resolve(out);
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error);
+    });
+  });
+}
+const byTime = (a, b) => String(a.submittedAt).localeCompare(String(b.submittedAt));
+const Store = {
+  async all(){
+    await openDB();
+    if (useLS) return lsRead().sort(byTime);
+    try { const r = await idbReq('readonly', st => st.getAll()); return (r || []).sort(byTime); }
+    catch (e) { useLS = true; return lsRead().sort(byTime); }
+  },
+  async put(rec){
+    await openDB();
+    if (!useLS) { try { await idbReq('readwrite', st => st.put(rec)); return; } catch (e) { useLS = true; } }
+    const arr = lsRead().filter(x => x.id !== rec.id); arr.push(rec); lsWrite(arr);
+  },
+  async remove(id){
+    await openDB();
+    if (!useLS) { try { await idbReq('readwrite', st => st.delete(id)); return; } catch (e) { useLS = true; } }
+    lsWrite(lsRead().filter(x => x.id !== id));
+  },
+  async removeWhere(pred){
+    const all = await this.all(); let n = 0;
+    for (const r of all) if (pred(r)) { await this.remove(r.id); n++; }
+    return n;
+  },
+  // Merge imported records; skip duplicates by answer ID or by (hospital ID + answer timestamp)
+  async merge(records){
+    const all = await this.all();
+    const ids = new Set(all.map(r => r.id));
+    const keys = new Set(all.map(r => r.hospitalId + '|' + r.submittedAt));
+    let added = 0, skipped = 0;
+    for (const r of records) {
+      const c = sanitizeRecord(r);
+      if (!c || ids.has(c.id) || keys.has(c.hospitalId + '|' + c.submittedAt)) { skipped++; continue; }
+      await this.put(c); ids.add(c.id); keys.add(c.hospitalId + '|' + c.submittedAt); added++;
+    }
+    return {added, skipped};
+  },
+  backend(){ return useLS ? 'localStorage' : 'IndexedDB'; }
+};
+function sanitizeRecord(r){
+  if (!r || typeof r !== 'object') return null;
+  if (typeof r.id !== 'string' || !r.id) return null;
+  const answers = {};
+  const src = (r.answers && typeof r.answers === 'object') ? r.answers : {};
+  for (const it of ITEMS) { const v = Number(src[it.k]); answers[it.k] = (Number.isInteger(v) && v >= 1 && v <= 5) ? v : null; }
+  const submittedAt = typeof r.submittedAt === 'string' ? r.submittedAt : (typeof r.timestamp === 'string' ? r.timestamp : new Date().toISOString());
+  const explainedStatus = r.explainedStatus === 'not_explained' ? 'not_explained' : 'explained';
+  const age = r.ageGroup != null ? r.ageGroup : r.age;
+  return {
+    id: r.id,
+    hospitalId: String(r.hospitalId == null ? '' : r.hospitalId).trim(),
+    procedure: PROCEDURES.some(p => p.v === r.procedure) ? r.procedure : 'その他',
+    ageGroup: AGES.includes(age) ? age : String(age || ''),
+    explainedStatus,
+    part2Skipped: explainedStatus === 'not_explained' || r.part2Skipped === true,
+    consented: r.consented !== false && r.consent !== false,
+    consentTimestamp: typeof r.consentTimestamp === 'string' ? r.consentTimestamp : null,
+    answers, freeText: typeof r.freeText === 'string' ? r.freeText : '',
+    submittedAt, timestamp: submittedAt,
+    isSample: r.isSample === true,
+    appVersion: typeof r.appVersion === 'string' ? r.appVersion : '',
+  };
+}
+
+/* ======================= Helpers ======================= */
+function h(tag, attrs, ...children){
+  const el = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of children.flat()) { if (c == null || c === false) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+function svgEl(tag, attrs, ...children){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) if (v != null) el.setAttribute(k, v);
+  for (const c of children.flat()) { if (c == null) continue; el.append(c.nodeType ? c : document.createTextNode(String(c))); }
+  return el;
+}
+function uuid(){
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  const a = new Uint8Array(16); if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(a); else for (let i=0;i<16;i++) a[i]=Math.floor(Math.random()*256);
+  return Array.from(a, b => b.toString(16).padStart(2, '0')).join('') + '-' + Date.now().toString(36);
+}
+function pad(n){ return String(n).padStart(2, '0'); }
+function localDate(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function localDateTime(d){ return localDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function fmtStamp(iso){ const d = new Date(iso); return isNaN(d) ? String(iso || '') : localDateTime(d); }
+function stampFile(){ const d = new Date(); return localDate(d).replace(/-/g,'') + '_' + pad(d.getHours()) + pad(d.getMinutes()); }
+const app = document.getElementById('app');
+const modal = document.getElementById('modal');
+let toastTimer = null;
+function toast(msg, action){
+  const old = document.getElementById('toast'); if (old) old.remove();
+  const t = h('div', {id:'toast', role:'status'}, msg, action ? h('button', {onclick:() => { t.remove(); action.fn(); }}, action.label) : null);
+  document.body.append(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.remove(), action ? 12000 : 3500);
+}
+function confirmDialog(opts){
+  return new Promise(resolve => {
+    const close = v => { modal.replaceChildren(); resolve(v); };
+    modal.replaceChildren(h('div', {class:'overlay', onclick:e => { if (e.target.classList.contains('overlay')) close(false); }},
+      h('div', {class:'dialog', role:'dialog', 'aria-modal':'true'},
+        h('h3', null, opts.title),
+        h('div', {style:'font-size:19px;white-space:pre-wrap'}, opts.message),
+        h('div', {class:'acts'},
+          h('button', {class:'btn ghost sm', style:'min-height:52px;font-size:19px', onclick:() => close(false)}, 'キャンセル'),
+          h('button', {class:'btn sm ' + (opts.danger ? 'danger solid' : 'primary'), style:'min-height:52px;font-size:19px', id:'dlg-ok', onclick:() => close(true)}, opts.ok || 'OK')))));
+    const ok = document.getElementById('dlg-ok'); if (ok) ok.focus();
+  });
+}
+function downloadBlob(blob, filename){
+  const url = URL.createObjectURL(blob);
+  const a = h('a', {href:url, download:filename}); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+function normalizeId(s){
+  // full-width digits -> half-width, trim spaces
+  return String(s || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[\s　]/g, '');
+}
+function scrollTop(){ window.scrollTo(0, 0); }
+function pill(){
+  const off = !navigator.onLine;
+  return h('span', {class:'pill' + (off ? ' offline' : ''), id:'pill'}, off ? 'オフライン動作中・端末内保存' : '端末内保存・外部送信なし');
+}
+window.addEventListener('online', () => route());
+window.addEventListener('offline', () => route());
+
+/* ======================= Routing (hash) ======================= */
+function currentRoute(){
+  const hs = location.hash.replace(/^#/, '') || '/';
+  if (hs.startsWith('/survey')) return {name:'survey'};
+  if (hs.startsWith('/admin')) return {name:'admin'};
+  return {name:'home'};
+}
+function go(hash){ if (location.hash === hash) route(); else location.hash = hash; }
+window.addEventListener('hashchange', () => route());
+
+let survey = null; // active survey state
+function route(){
+  const r = currentRoute();
+  document.body.classList.toggle('admin', r.name === 'admin');
+  if (r.name === 'survey') {
+    if (!survey || survey.done) survey = newSurvey();
+    renderSurvey();
+  } else {
+    survey = null;
+    if (r.name === 'admin') renderAdmin(); else renderHome();
+  }
+  scrollTop();
+}
+
+/* ======================= Home ======================= */
+function motionLogo(size){
+  return svgEl('svg', {width:size, height:size, viewBox:'0 0 96 96', 'aria-hidden':'true'},
+    svgEl('rect', {x:2, y:2, width:92, height:92, rx:22, fill:'#4338ca'}),
+    svgEl('path', {d:'M14 70 Q34 30 52 52 T84 34', fill:'none', stroke:'#5eead4', 'stroke-width':6, 'stroke-linecap':'round'}),
+    svgEl('circle', {cx:52, cy:22, r:8, fill:'#fff'}),
+    svgEl('path', {d:'M50 32 L46 52 L34 68 M46 52 L60 62 L66 78 M48 40 L62 44 M48 40 L36 46', fill:'none', stroke:'#fff', 'stroke-width':6, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+}
+function renderHome(){
+  app.replaceChildren(h('div', {class:'wrap'},
+    h('div', {class:'topbar'},
+      h('div', {class:'brand'}, APP_TITLE),
+      h('button', {class:'stafflink', id:'staff-btn', onclick:() => go('#/admin')}, 'スタッフ集計画面')),
+    h('div', {class:'home-head'},
+      pill(),
+      h('div', {class:'hero', style:'margin-top:14px'}, motionLogo(84)),
+      h('h1', null, APP_TITLE),
+      h('div', {class:'badges'},
+        h('span', {class:'badge year', id:'badge-year'}, '術後1年目用'),
+        h('span', {class:'badge off'}, 'オフライン対応'),
+        h('span', {class:'badge ver'}, APP_VERSION)),
+      h('div', {class:'lead', style:'margin-top:14px'}, '人工関節手術（THA・TKA）から1年たった方へ', h('br'), 'マーカーを付けない動作解析についてのアンケートです。')),
+    h('div', {class:'startbox'},
+      h('button', {class:'btn primary big', id:'start-btn', onclick:() => { survey = newSurvey(); go('#/survey'); }}, 'アンケートをはじめる（スタッフ入力へ） ▶'),
+      h('div', {class:'muted small'}, '13問＋自由記述　所要時間の目安 3〜4分')),
+    h('div', {class:'parts'},
+      PARTS.map(p => h('div', {class:'part'},
+        h('div', {class:'pt'}, p.name + '：' + p.title),
+        h('div', {class:'pd'}, p.items.length + '問' + (p.id === 2 ? '（結果の説明を受けた方のみ）' : ''))))),
+    h('div', {class:'card', style:'font-size:17px'},
+      h('div', null, h('strong', null, 'スタッフの方へ：'), '最初の画面で病院ID（患者ID）・対象関節・年代・解析結果の説明状況を入力してから、患者さんにお渡しください。'),
+      h('div', {class:'muted', style:'margin-top:4px'}, '回答はこの端末内にのみ保存され、外部へ送信されません。')),
+    h('div', {class:'center muted small'}, APP_VERSION)
+  ));
+}
+
+/* ======================= Survey ======================= */
+function newSurvey(){
+  return {step:0, pos:0, hospitalId:'', procedure:'', age:'', explained:'explained', consent:false, consentTimestamp:null,
+    answers:{}, freeText:'', part2Skipped:false, done:false, saving:false, errors:{}, hint:''};
+}
+function surveyTopbar(){
+  return h('div', {class:'topbar'},
+    h('div', {class:'brand'}, APP_TITLE + '（術後1年目）'),
+    pill());
+}
+// screens: list of question items + 'free', depending on skip state
+function screens(){
+  const skip2 = survey.explained === 'not_explained' || survey.part2Skipped;
+  return ITEMS.filter(it => !(skip2 && it.part === 2)).concat(['free']);
+}
+function renderSurvey(){
+  const s = survey;
+  if (s.done) return renderThanks();
+  if (s.step === 0) return renderStaff();
+  if (s.step === 1) return renderConsent();
+  const sc = screens();
+  if (s.pos >= sc.length) s.pos = sc.length - 1;
+  const cur = sc[s.pos];
+  if (cur === 'free') return renderFree();
+  return renderQuestion(cur);
+}
+function progressBar(label){
+  const sc = screens();
+  const total = sc.length + 1; // consent + questions + free
+  const idx = survey.step === 1 ? 0 : survey.pos + 1;
+  const pct = survey.done ? 100 : Math.round(idx / total * 100);
+  const curPart = survey.step === 1 ? 0 : (sc[survey.pos] === 'free' ? 4 : sc[survey.pos].part);
+  const skip2 = survey.explained === 'not_explained' || survey.part2Skipped;
+  const chip = (n, t) => h('span', {class: (n === 2 && skip2 && curPart !== 2) ? 'skip' : (curPart === n ? 'cur' : (curPart > n ? 'done' : ''))}, t);
+  return h('div', {class:'progress'},
+    h('div', {class:'row'}, h('span', null, label), h('span', null, pct + '%')),
+    h('div', {class:'bar', role:'progressbar', 'aria-valuenow':pct, 'aria-valuemin':0, 'aria-valuemax':100}, h('i', {style:'width:' + pct + '%'})),
+    h('div', {class:'secsteps'},
+      h('span', {class: survey.step === 1 ? 'cur' : 'done'}, 'ご同意'),
+      chip(1, 'パート1'), chip(2, 'パート2'), chip(3, 'パート3'), chip(4, '自由記述')));
+}
+function staffBadge(){
+  return h('div', {class:'staffbadge', id:'staff-badge'}, 'スタッフ入力（患者さんにお渡しする前にご入力ください）');
+}
+function renderStaff(){
+  const s = survey;
+  const idInput = h('input', {type:'text', inputmode:'numeric', pattern:'[0-9]*', autocomplete:'off', autocorrect:'off', autocapitalize:'off', spellcheck:'false',
+    class:'hid', id:'hospital-id', value:s.hospitalId, placeholder:'例：00123456', 'aria-label':'病院ID（患者ID）',
+    oninput:e => { s.hospitalId = e.target.value; if (s.errors && s.errors.id && normalizeId(e.target.value)) { s.errors.id = false; const er = document.getElementById('err-id'); if (er) er.remove(); } }});
+  const procOpts = PROCEDURES.map(p => h('button', {type:'button', class:'opt' + (s.procedure === p.v ? ' sel' : ''), 'data-proc':p.v, 'aria-pressed': s.procedure === p.v,
+    onclick:() => { s.procedure = p.v; if (s.errors) s.errors.proc = false; renderStaff(); }}, p.label));
+  const ageOpts = AGES.map(a => h('button', {type:'button', class:'opt' + (s.age === a ? ' sel' : ''), 'data-age':a, 'aria-pressed': s.age === a,
+    onclick:() => { s.age = a; if (s.errors) s.errors.age = false; renderStaff(); }}, a));
+  const expOpts = EXPLAINED.map(x => h('button', {type:'button', class:'opt' + (s.explained === x.v ? ' sel' : ''), 'data-exp':x.v, 'aria-pressed': s.explained === x.v,
+    onclick:() => { s.explained = x.v; renderStaff(); }}, x.label));
+  const e = s.errors || {};
+  app.replaceChildren(h('div', {class:'wrap'},
+    surveyTopbar(),
+    h('div', {class:'card staffcard'},
+      staffBadge(),
+      h('h2', {style:'margin-top:12px'}, 'アンケートの準備（術後1年目）'),
+      h('div', {class:'muted', style:'margin-bottom:6px'}, 'この画面はスタッフが入力します。入力後、患者さんにお渡しください。'),
+      h('div', {class:'field'},
+        h('label', {for:'hospital-id'}, '病院ID（患者ID）', h('span', {class:'req'}, '必須')),
+        idInput,
+        h('div', {class:'hint'}, '診察券などに記載されている病院ID（患者ID）をご入力ください。先頭の 0 もそのまま入力できます。'),
+        e.id ? h('div', {class:'err', id:'err-id'}, '※ 病院ID（患者ID）をご入力ください。') : null),
+      h('div', {class:'field'}, h('div', {class:'lbl'}, '対象関節（術式）', h('span', {class:'req'}, '必須')), h('div', {class:'opts'}, procOpts),
+        e.proc ? h('div', {class:'err', id:'err-proc'}, '※ 対象関節（術式）をお選びください。') : null),
+      h('div', {class:'field'}, h('div', {class:'lbl'}, '年代', h('span', {class:'req'}, '必須')), h('div', {class:'opts'}, ageOpts),
+        e.age ? h('div', {class:'err', id:'err-age'}, '※ 年代をお選びください。') : null),
+      h('div', {class:'field'}, h('div', {class:'lbl'}, '解析結果の説明状況'), h('div', {class:'opts'}, expOpts),
+        h('div', {class:'hint'}, '「未説明」を選ぶと、患者さんの画面ではパート2（結果の説明についての4問）が自動的に飛ばされます。')),
+      h('div', {class:'nav'},
+        h('button', {class:'btn ghost', id:'back-home', onclick:() => go('#/')}, 'トップへ戻る'),
+        h('button', {class:'btn primary big', id:'staff-confirm', onclick:() => {
+          s.hospitalId = normalizeId(idInput.value);
+          s.errors = {id: !s.hospitalId, proc: !s.procedure, age: !s.age};
+          if (s.errors.id || s.errors.proc || s.errors.age) { renderStaff(); return; }
+          s.step = 1; renderSurvey(); scrollTop();
+        }}, '入力を確定して患者さんへ渡す ▶')))));
+}
+function renderConsent(){
+  const s = survey;
+  const consentBox = h('input', {type:'checkbox', id:'consent', onchange:e => { s.consent = e.target.checked; if (s.consent) s.errors = {}; }});
+  consentBox.checked = s.consent;
+  const e = s.errors || {};
+  app.replaceChildren(h('div', {class:'wrap'},
+    surveyTopbar(),
+    progressBar('ご同意'),
+    h('div', {class:'card patientcard'},
+      h('h2', null, 'アンケートへのご協力のお願い'),
+      h('div', {class:'lead'}, 'マーカーレス動作解析についてのアンケートにご協力をお願いいたします。所要時間の目安は3〜4分です。'),
+      h('div', {class:'readonly-info', id:'readonly-info'},
+        h('span', null, '病院ID：', h('strong', null, s.hospitalId)),
+        h('span', null, procLabel(s.procedure)),
+        h('span', null, s.age)),
+      h('h3', null, 'はじめに（ご確認ください）'),
+      h('div', {class:'consent', id:'consent-text'}, h('ul', null, CONSENT_ITEMS.map(parts => h('li', null, parts.map((p, i) => i === 1 ? h('strong', null, p) : p))))),
+      h('label', {class:'check', for:'consent'}, consentBox, h('span', {id:'consent-label'}, CONSENT_CHECK)),
+      e.consent ? h('div', {class:'err', id:'err-consent'}, '※ 同意いただける場合は、チェックを入れてください。') : null,
+      h('div', {class:'nav', style:'justify-content:center'},
+        h('button', {class:'btn primary big', id:'consent-next', style:'width:100%;max-width:560px', onclick:() => {
+          s.errors = {consent: !s.consent};
+          if (!s.consent) { renderConsent(); return; }
+          if (!s.consentTimestamp) s.consentTimestamp = new Date().toISOString();
+          s.step = 2; s.pos = 0; renderSurvey(); scrollTop();
+        }}, '同意してアンケートをはじめる ▶')),
+      h('div', {class:'center', style:'margin-top:18px'},
+        h('button', {class:'staffback', id:'back-staff', onclick:() => { s.step = 0; s.errors = {}; renderSurvey(); scrollTop(); }}, 'スタッフ入力に戻る')))));
+}
+function renderQuestion(it){
+  const s = survey;
+  const val = s.answers[it.k];
+  const buttons = SCALE.map(o => h('button', {type:'button', class:'sbtn' + (val === o.v ? ' sel' : ''), 'data-q':it.k, 'data-v':o.v, 'aria-pressed': val === o.v,
+      onclick:() => { s.answers[it.k] = o.v; s.hint = ''; renderQuestion(it); }},
+      h('span', {class:'n'}, String(o.v)), h('span', {class:'l'}, h('span', {class:'lw'}, o.l[0]), h('span', {class:'lw'}, o.l[1]))));
+  const sc = screens();
+  const qIndex = sc.filter(x => x !== 'free').indexOf(it) + 1;
+  const qTotal = sc.filter(x => x !== 'free').length;
+  const inPart = PARTS[it.part - 1].items;
+  const partPos = inPart.indexOf(it) + 1;
+  app.replaceChildren(h('div', {class:'wrap'},
+    surveyTopbar(),
+    progressBar('質問 ' + qIndex + ' / ' + qTotal + '　' + it.partName),
+    h('div', {class:'card qcard'},
+      h('div', {class:'secname' + (it.part === 3 ? ' p3' : ''), id:'secname'}, it.partName + '：' + it.partTitle + '（' + partPos + '/' + inPart.length + '）'),
+      h('div', {class:'qtext', id:'qtext'}, h('span', {class:'qnum'}, CIRCLED[it.n]), it.t),
+      h('div', {class:'scale', role:'group', 'aria-label':it.t}, buttons),
+      h('div', {class:'scalelegend'}, h('span', null, '5：' + SCALE[0].l.join('')), h('span', null, '1：' + SCALE[4].l.join(''))),
+      it.part === 2 ? h('div', {class:'skiprow'},
+        h('button', {type:'button', class:'skipbtn', id:'skip-part2', onclick:() => {
+          s.part2Skipped = true;
+          for (const p2 of PARTS[1].items) delete s.answers[p2.k];
+          s.hint = '';
+          const ns = screens(); s.pos = ns.findIndex(x => x !== 'free' && x.part === 3);
+          renderSurvey(); scrollTop();
+        }}, '説明を受けていないためスキップ ▶')) : null,
+      s.hint ? h('div', {class:'err', id:'hint'}, s.hint) : null,
+      h('div', {class:'nav'},
+        h('button', {class:'btn ghost', id:'prev', onclick:() => {
+          s.hint = '';
+          if (s.pos === 0) s.step = 1; else s.pos--;
+          renderSurvey(); scrollTop();
+        }}, '◀ 戻る'),
+        h('button', {class:'btn primary', id:'next', onclick:() => {
+          if (!s.answers[it.k]) { s.hint = '※ あてはまるものを1つお選びください。'; renderQuestion(it); return; }
+          s.pos++; renderSurvey(); scrollTop();
+        }}, '次へ ▶')))));
+}
+function renderFree(){
+  const s = survey;
+  const ta = h('textarea', {id:'free-text', placeholder:'ご自由にお書きください（任意）', maxlength:2000, oninput:e => { s.freeText = e.target.value; }});
+  ta.value = s.freeText;
+  const skippedByPatient = s.part2Skipped && s.explained !== 'not_explained';
+  app.replaceChildren(h('div', {class:'wrap'},
+    surveyTopbar(),
+    progressBar('パート4　自由記述（任意）'),
+    h('div', {class:'card'},
+      h('div', {class:'secname'}, 'パート4：自由記述（任意）'),
+      h('div', {class:'qtext', style:'font-size:25px'}, h('span', {class:'qnum'}, CIRCLED[14]), FREE_LABEL),
+      ta,
+      h('div', {class:'hint'}, '書かなくても送信できます。'),
+      s.hint ? h('div', {class:'err', id:'hint'}, s.hint) : null,
+      h('div', {class:'nav'},
+        h('button', {class:'btn ghost', id:'prev', onclick:() => {
+          s.hint = '';
+          if (skippedByPatient) { s.part2Skipped = false; const ns = screens(); s.pos = ns.findIndex(x => x !== 'free' && x.k === 'q10'); }
+          else s.pos--;
+          renderSurvey(); scrollTop();
+        }}, '◀ 戻る'),
+        h('button', {class:'btn primary', id:'submit', onclick:() => submitSurvey()}, '回答を送信して完了する')))));
+}
+async function submitSurvey(){
+  const s = survey;
+  if (s.saving) return;
+  s.saving = true;
+  const skip2 = s.explained === 'not_explained' || s.part2Skipped;
+  const answers = {};
+  for (const it of ITEMS) answers[it.k] = (skip2 && it.part === 2) ? null : (s.answers[it.k] || null);
+  const now = new Date().toISOString();
+  const rec = {
+    id: uuid(), hospitalId: s.hospitalId, procedure: s.procedure, ageGroup: s.age,
+    explainedStatus: s.explained, part2Skipped: skip2,
+    consented: true, consentTimestamp: s.consentTimestamp || now,
+    answers, freeText: (s.freeText || '').trim(),
+    submittedAt: now, timestamp: now, isSample: false, appVersion: APP_VERSION,
+  };
+  try {
+    await Store.put(rec);
+    s.done = true; s.saving = false;
+    renderSurvey(); scrollTop();
+  } catch (e) {
+    s.saving = false;
+    s.hint = '保存できませんでした。お手数ですがスタッフをお呼びください。';
+    renderFree();
+  }
+}
+function renderThanks(){
+  const mark = svgEl('svg', {width:64, height:64, viewBox:'0 0 64 64', 'aria-hidden':'true'},
+    svgEl('path', {d:'M14 34 L27 46 L50 20', fill:'none', stroke:'#0d9488', 'stroke-width':8, 'stroke-linecap':'round', 'stroke-linejoin':'round'}));
+  app.replaceChildren(h('div', {class:'wrap'},
+    surveyTopbar(),
+    h('div', {class:'card thanks'},
+      h('div', {class:'mark'}, mark),
+      h('h1', {id:'thanks-msg'}, 'ご回答ありがとうございました。', h('br'), '端末をスタッフにお渡しください。'),
+      h('div', {class:'lead'}, 'いただいたご意見は、今後の動作解析や診療の質の向上に役立ててまいります。'),
+      h('div', {style:'margin-top:34px'},
+        h('button', {class:'btn primary big', id:'back-top', onclick:() => { survey = null; go('#/'); }}, 'トップ画面へ戻る（次の患者さんへ）')))));
+}
+</script><script>
+/* ======================= Admin ======================= */
+let allRecords = [];
+const adminState = {tab:'summary', proc:'all', includeSample:true};
+async function renderAdmin(){
+  allRecords = await Store.all();
+  drawAdmin();
+}
+function recsForStats(){
+  return allRecords.filter(r => (adminState.includeSample || !r.isSample) && (adminState.proc === 'all' || r.procedure === adminState.proc));
+}
+function vals(recs, k){ return recs.map(r => r.answers && r.answers[k]).filter(v => Number.isInteger(v)); }
+function mean(a){ return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
+function f2(v){ return v == null ? '－' : v.toFixed(2); }
+function fmtNum(v){ return v == null ? '' : v.toFixed(2); }
+function partMean(r, part){ return mean(PARTS[part - 1].items.map(it => r.answers[it.k]).filter(v => Number.isInteger(v))); }
+function overallMean(r){ return mean(ITEMS.map(it => r.answers[it.k]).filter(v => Number.isInteger(v))); }
+
+function drawAdmin(){
+  const samples = allRecords.filter(r => r.isSample).length;
+  app.replaceChildren(h('div', {class:'wrap admin'},
+    h('div', {class:'topbar'},
+      h('div', {class:'brand'}, 'スタッフ集計画面　' + APP_VERSION),
+      h('button', {class:'btn ghost sm', id:'admin-home', onclick:() => go('#/')}, '患者さん用トップへ')),
+    h('div', {style:'display:flex;gap:12px;align-items:center;flex-wrap:wrap'}, h('h1', {style:'margin:0'}, 'スタッフ集計画面'), pill(),
+      h('span', {class:'muted small'}, '保存方式：' + Store.backend())),
+    h('div', {class:'muted', style:'font-size:17px'}, APP_TITLE + '（術後1年目）'),
+    samples ? h('div', {class:'notice', id:'sample-notice'},
+      h('strong', null, 'サンプルデータ（動作確認用）が ' + samples + ' 件含まれています。'), ' 実際の運用を始める前に、',
+      h('button', {class:'btn danger sm', id:'del-samples-top', style:'margin-left:6px', onclick:deleteSamples}, 'サンプルデータをすべて削除'), ' を押してください。') : null,
+    h('div', {class:'tabs', role:'tablist'},
+      [['summary','集計'], ['list','回答一覧'], ['data','データ出力・管理']].map(([k, t]) =>
+        h('button', {class:'tab' + (adminState.tab === k ? ' cur' : ''), 'data-tab':k, role:'tab', onclick:() => { adminState.tab = k; drawAdmin(); }}, t))),
+    h('div', {id:'admin-body', class:'card', style:'margin-top:0;border-top-left-radius:0'},
+      adminState.tab === 'summary' ? summaryTab() : adminState.tab === 'list' ? listTab() : dataTab())
+  ));
+}
+function filterBar(withSampleDelete){
+  const samples = allRecords.filter(r => r.isSample).length;
+  return h('div', {class:'toolbar'},
+    h('span', {style:'font-weight:700'}, '術式：'),
+    h('div', {class:'seg', id:'proc-filter'}, [['all','すべて'], ['THA','THA'], ['TKA','TKA'], ['その他','その他']].map(([v, t]) =>
+      h('button', {class: adminState.proc === v ? 'cur' : '', 'data-proc-filter':v, onclick:() => { adminState.proc = v; drawAdmin(); }}, t))),
+    h('label', {class:'toggle'},
+      (() => { const c = h('input', {type:'checkbox', id:'include-sample', onchange:e => { adminState.includeSample = e.target.checked; drawAdmin(); }}); c.checked = adminState.includeSample; return c; })(),
+      'サンプルデータを含める'),
+    withSampleDelete ? h('button', {class:'btn danger sm', id:'del-samples-filter', style:'margin-left:auto', onclick:deleteSamples, disabled: !samples}, 'サンプルデータをすべて削除' + (samples ? '（' + samples + '件）' : '')) : null);
+}
+function kpi(label, value, sub, id){
+  return h('div', {class:'kpi', id}, h('div', {class:'k'}, label), h('div', {class:'v'}, String(value)), sub ? h('div', {class:'s'}, sub) : null);
+}
+function summaryTab(){
+  const recs = recsForStats();
+  const all = recs.map(overallMean).filter(v => v != null);
+  const nExp = recs.filter(r => r.explainedStatus !== 'not_explained' && !r.part2Skipped).length;
+  return h('div', null,
+    filterBar(true),
+    h('div', {class:'kpis'},
+      kpi('総回答件数', recs.length + ' 件', 'パート2回答あり ' + nExp + ' 件', 'kpi-total'),
+      kpi('THA（人工股関節）', recs.filter(r => r.procedure === 'THA').length + ' 件', null, 'kpi-tha'),
+      kpi('TKA（人工膝関節）', recs.filter(r => r.procedure === 'TKA').length + ' 件', 'その他 ' + recs.filter(r => r.procedure === 'その他').length + ' 件', 'kpi-tka'),
+      kpi('総合平均スコア', f2(mean(all)), '回答した項目の平均（1〜5）', 'kpi-mean')),
+    h('div', {class:'charts'},
+      h('div', {class:'chartbox'}, h('h3', null, '領域別平均スコア（1〜5）'), domainChart(recs)),
+      h('div', {class:'chartbox'}, h('h3', null, '項目別平均スコア（1〜5）'), itemChart(recs))),
+    h('div', {class:'muted small', style:'margin-top:8px'}, '※ 平均は、その項目に回答した人数で計算しています。パート2を飛ばした回答は、パート2の平均には含まれません。'));
+}
+const PART_COLORS = {1:'#4338ca', 2:'#0d9488', 3:'#7c3aed'};
+function domainChart(recs){
+  const data = PARTS.map(p => {
+    const per = recs.map(r => partMean(r, p.id)).filter(v => v != null);
+    return {label:p.short, m:mean(per), n:per.length, color:PART_COLORS[p.id]};
+  });
+  return hbar(data, 'chart-domains');
+}
+function itemChart(recs){
+  const data = ITEMS.map(it => { const v = vals(recs, it.k); return {label:it.s, m:mean(v), n:v.length, color:PART_COLORS[it.part], part:it.part, n_:it.n}; });
+  const box = hbar(data, 'chart-items');
+  return h('div', null, box,
+    h('div', {class:'legend'}, PARTS.map(p => h('span', null, h('i', {style:'background:' + PART_COLORS[p.id]}), p.name + '：' + p.short))));
+}
+// Horizontal bar chart: HTML/CSS layout so label text keeps a fixed, legible size on any screen width.
+function hbar(data, id){
+  return h('div', {class:'hbars', id, role:'img', 'aria-label':data.map(d => d.label + ' ' + (d.m == null ? 'データなし' : d.m.toFixed(1))).join('、')},
+    h('div', {class:'hscale', 'aria-hidden':'true'}, h('div', {class:'hscale-in'}, [1,2,3,4,5].map(t => h('span', {style:'left:' + ((t - 1) * 25) + '%'}, String(t))))),
+    data.map(d => h('div', {class:'hrow', 'data-label':d.label},
+      h('div', {class:'hlab'}, d.label),
+      h('div', {class:'htrack'},
+        h('div', {class:'hgrid'}, [2,3,4].map(t => h('i', {style:'left:' + ((t - 1) * 25) + '%'}))),
+        d.m != null ? h('div', {class:'hbar bar-rect', style:'width:' + Math.max(1.5, (d.m - 1) / 4 * 100) + '%;background:' + d.color}) : h('span', {class:'hnodata'}, 'データなし')),
+      h('div', {class:'hval'}, d.m == null ? '－' : d.m.toFixed(1)))));
+}
+function listTab(){
+  const recs = allRecords.filter(r => adminState.includeSample || !r.isSample)
+    .slice().sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
+  const preview = t => !t ? '' : (t.length > 30 ? t.slice(0, 30) + '…' : t);
+  return h('div', null,
+    h('div', {class:'toolbar'},
+      h('label', {class:'toggle'},
+        (() => { const c = h('input', {type:'checkbox', id:'include-sample-list', onchange:e => { adminState.includeSample = e.target.checked; drawAdmin(); }}); c.checked = adminState.includeSample; return c; })(),
+        'サンプルデータを含める'),
+      h('span', {class:'muted'}, recs.length + ' 件'),
+      h('span', {class:'muted small', style:'margin-left:auto'}, '横にスクロールすると全項目が見られます。')),
+    recs.length ? h('div', {class:'scroll'},
+      h('table', {class:'listtable', id:'list-table'},
+        h('thead', null, h('tr', null,
+          ['病院ID', '回答日時', '術式', '年代', '説明状況', 'パート1平均', 'パート2平均', 'パート3平均', '自由記述'].map(t => h('th', null, t)),
+          h('th', null, '削除'))),
+        h('tbody', null, recs.map(r => h('tr', {'data-id':r.id, 'data-hid':r.hospitalId},
+          h('td', {class:'hid'}, r.hospitalId, r.isSample ? h('span', {class:'sample-badge'}, 'サンプル') : null),
+          h('td', {class:'nowrap'}, fmtStamp(r.submittedAt)),
+          h('td', {class:'proc'}, r.procedure),
+          h('td', {class:'nowrap'}, r.ageGroup),
+          h('td', null, h('span', {class:'chip ' + (r.explainedStatus === 'not_explained' || r.part2Skipped ? 'none' : 'done')}, explainedLabel(r))),
+          h('td', null, f2(partMean(r, 1))),
+          h('td', null, f2(partMean(r, 2))),
+          h('td', null, f2(partMean(r, 3))),
+          h('td', {class:'free', title:r.freeText || ''}, preview(r.freeText)),
+          h('td', null, h('button', {class:'btn danger sm', 'data-del':r.id, onclick:() => deleteOne(r)}, '削除')))))))
+      : h('div', {class:'muted', style:'padding:20px'}, '回答はまだありません。'));
+}
+async function deleteOne(r){
+  const ok = await confirmDialog({title:'この回答を削除しますか？', message:'病院ID：' + r.hospitalId + '\n' + fmtStamp(r.submittedAt) + (r.isSample ? '\n（サンプルデータ）' : '') + '\n\n削除すると元に戻せません。', ok:'削除する', danger:true});
+  if (!ok) return;
+  await Store.remove(r.id); allRecords = await Store.all(); drawAdmin(); toast('削除しました');
+}
+async function deleteSamples(){
+  const n = allRecords.filter(r => r.isSample).length;
+  if (!n) { toast('サンプルデータはありません'); return; }
+  const ok = await confirmDialog({title:'サンプルデータをすべて削除', message:'サンプルデータ ' + n + ' 件を削除します。実際に入力された回答は削除されません。よろしいですか？', ok:'すべて削除', danger:true});
+  if (!ok) return;
+  const removed = await Store.removeWhere(r => r.isSample === true);
+  allRecords = await Store.all(); drawAdmin(); toast('サンプルデータを ' + removed + ' 件削除しました');
+}
+function dataTab(){
+  const file = h('input', {type:'file', accept:'.json,application/json', id:'import-file', hidden:true, onchange:e => { const f = e.target.files[0]; if (f) importJSON(f); e.target.value = ''; }});
+  return h('div', null,
+    h('h3', null, 'CSV出力（Excel対応・UTF-8 BOM付き）'),
+    h('div', {class:'muted small'}, '病院IDの先頭の0（例：00123456）がExcelで消えないよう、CSVでは ="00123456" の形式で出力します。'),
+    h('div', {class:'toolbar', style:'margin-top:10px'},
+      h('button', {class:'btn primary sm', id:'csv-export', style:'min-height:56px;font-size:18px', onclick:exportCSV}, '回答データ CSV（' + allRecords.length + '件）')),
+    h('h3', {style:'margin-top:24px'}, 'バックアップ（JSON）'),
+    h('div', {class:'muted small'}, '複数のiPadのデータをまとめるときは、各端末でJSONを書き出し、1台の端末で取り込んでください。同じ回答（同じ回答ID、または同じ病院ID・回答日時）は重複して追加されません。'),
+    h('div', {class:'toolbar', style:'margin-top:10px'},
+      h('button', {class:'btn ghost sm', id:'json-export', style:'min-height:56px;font-size:18px', onclick:exportJSON}, 'JSONバックアップを書き出す（全' + allRecords.length + '件）'),
+      h('button', {class:'btn ghost sm', id:'json-import', style:'min-height:56px;font-size:18px', onclick:() => file.click()}, 'JSONバックアップを取り込む（統合）'),
+      file),
+    h('h3', {style:'margin-top:24px'}, 'サンプルデータ'),
+    h('div', {class:'muted small'}, '動作確認用のサンプルデータ（病院ID 00100001〜00100008、「サンプル」表示付き）を追加・削除できます。'),
+    h('div', {class:'toolbar', style:'margin-top:10px'},
+      h('button', {class:'btn amber sm', id:'load-samples', style:'min-height:56px;font-size:18px', onclick:loadSamples}, 'サンプルデータを読み込む'),
+      h('button', {class:'btn danger solid sm', id:'del-samples', style:'min-height:56px;font-size:18px', onclick:deleteSamples}, 'サンプルデータをすべて削除')),
+    h('h3', {style:'margin-top:24px'}, 'iPadでの設定方法'),
+    h('div', {class:'guide', style:'font-size:18px'},
+      h('strong', null, '1. ホーム画面に追加（オフラインで使えるようにする）'),
+      h('ol', null,
+        h('li', null, 'インターネットに接続した状態で、iPadの Safari でこのアプリのURLを開きます。'),
+        h('li', null, '画面が完全に表示されたら、共有ボタン（□に↑のアイコン）をタップし、', h('strong', null, '「ホーム画面に追加」'), 'を選びます。'),
+        h('li', null, '名前を確認して「追加」をタップします。ホーム画面のアイコン「動作解析アンケート」から起動してください。'),
+        h('li', null, '一度起動したら、以降はインターネット接続なし（機内モードでも）で使えます。')),
+      h('strong', null, '2. アクセスガイド（患者さんが他の画面を開けないようにする）'),
+      h('ol', null,
+        h('li', null, '「設定」→「アクセシビリティ」→「アクセスガイド」をオンにし、「パスコード設定」でスタッフ用のパスコードを決めます。'),
+        h('li', null, 'アンケートアプリを開き、トップ（サイド）ボタンを3回押して「開始」をタップします。'),
+        h('li', null, '終了するときはトップ（サイド）ボタンを3回押し、パスコードを入力して「終了」をタップします。')),
+      h('strong', null, '3. データの保護'),
+      h('ol', null,
+        h('li', null, '病院IDを扱うため、iPadにはパスコードを設定し、使用後はスタッフが管理してください。'),
+        h('li', null, 'Safariの履歴やWebサイトデータを消去すると、端末内の回答も消えることがあります。定期的にJSONバックアップとCSVを書き出して保管してください。'),
+        h('li', null, '回答が終わったら「トップ画面へ戻る（次の患者さんへ）」を押して、次の患者さんにお渡しください。')))
+  );
+}
+
+/* ---------- CSV ---------- */
+function csvCell(v){
+  let s = v == null ? '' : String(v);
+  if (/^[=+\-@\t\r]/.test(s) && !/^="[^"]*"$/.test(s)) s = "'" + s; // CSV injection guard for free text
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function hidCell(id){ return '="' + String(id).replace(/"/g, '') + '"'; }
+function downloadCSV(rows, name){
+  const csv = '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  downloadBlob(new Blob([csv], {type:'text/csv;charset=utf-8'}), name + '_' + stampFile() + '.csv');
+  toast('CSVを書き出しました（' + (rows.length - 1) + '件）');
+}
+function exportCSV(){
+  const recs = allRecords.slice().sort(byTime);
+  const head = ['回答ID', '病院ID', '回答日時', '術式コード', '術式', '年代', '説明状況', '同意', '同意日時']
+    .concat(ITEMS.map(it => CIRCLED[it.n] + it.t))
+    .concat(PARTS.map(p => p.name + '平均（' + p.short + '）'), ['総合平均', '自由記述', 'サンプル']);
+  const rows = recs.map(r => [r.id, hidCell(r.hospitalId), fmtStamp(r.submittedAt), r.procedure, procLabel(r.procedure), r.ageGroup,
+      explainedLabel(r), r.consented ? '同意' : '', r.consentTimestamp ? fmtStamp(r.consentTimestamp) : '']
+    .concat(ITEMS.map(it => Number.isInteger(r.answers[it.k]) ? r.answers[it.k] : ''))
+    .concat(PARTS.map(p => fmtNum(partMean(r, p.id))), [fmtNum(overallMean(r)), r.freeText, r.isSample ? 'サンプル' : '']));
+  downloadCSV([head, ...rows], 'マーカーレス動作解析アンケート');
+}
+
+/* ---------- JSON backup ---------- */
+function exportJSON(){
+  const data = {app: DB_NAME, version: APP_VERSION, exportedAt: new Date().toISOString(), count: allRecords.length, responses: allRecords};
+  downloadBlob(new Blob([JSON.stringify(data, null, 1)], {type:'application/json'}), 'マーカーレス動作解析アンケート_バックアップ_' + stampFile() + '.json');
+  toast('バックアップを書き出しました（' + allRecords.length + '件）');
+}
+async function importJSON(file){
+  try {
+    const data = JSON.parse(await file.text());
+    const list = Array.isArray(data) ? data : (data && Array.isArray(data.responses) ? data.responses : null);
+    if (!list) throw new Error('format');
+    const ok = await confirmDialog({title:'バックアップから復元', message:'ファイルの中の回答 ' + list.length + ' 件を、この端末の回答に追加します。同じ回答（回答ID、または病院IDと回答日時が同じもの）は重複しません。よろしいですか？', ok:'取り込む'});
+    if (!ok) return;
+    const res = await Store.merge(list);
+    allRecords = await Store.all(); drawAdmin();
+    toast('取り込みました：追加 ' + res.added + ' 件、重複などで追加しなかったもの ' + res.skipped + ' 件');
+  } catch (e) {
+    toast('このファイルは読み込めませんでした。バックアップ（JSON）のファイルを選んでください。');
+  }
+}
+
+/* ---------- Sample data ---------- */
+function mulberry32(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function sampleRecords(){
+  const rnd = mulberry32(20261220);
+  const pick = base => { const v = Math.round(base + (rnd() - 0.5) * 2.2); return Math.max(1, Math.min(5, v)); };
+  const plan = [
+    ['00100001','THA','70代','explained'], ['00100002','TKA','70代','explained'], ['00100003','TKA','80代以上','not_explained'],
+    ['00100004','THA','60代','explained'], ['00100005','TKA','60代','explained'], ['00100006','THA','50代以下','not_explained'],
+    ['00100007','TKA','70代','explained'], ['00100008','その他','80代以上','explained'],
+  ];
+  const comments = ['センサーを付けないので楽に測定できました。', '結果の映像を見て歩き方がよくわかりました。', '', '測定の説明がわかりやすかったです。', '', 'グラフがあると回復が実感できました。', '少し時間がかかりました。', ''];
+  const day = 24 * 3600 * 1000, now = Date.now();
+  return plan.map(([hid, proc, age, exp], i) => {
+    const base = 3.6 + rnd() * 1.0;
+    const answers = {}; ITEMS.forEach(it => { answers[it.k] = (exp === 'not_explained' && it.part === 2) ? null : pick(base); });
+    const t = new Date(now - (60 - i * 6) * day).toISOString();
+    return {id:'sample-mocap-' + hid, hospitalId:hid, procedure:proc, ageGroup:age, explainedStatus:exp, part2Skipped: exp === 'not_explained',
+      consented:true, consentTimestamp:t, answers, freeText:comments[i], submittedAt:t, timestamp:t, isSample:true, appVersion:APP_VERSION};
+  });
+}
+async function loadSamples(){
+  const res = await Store.merge(sampleRecords());
+  allRecords = await Store.all(); drawAdmin();
+  toast('サンプルデータを ' + res.added + ' 件追加しました' + (res.skipped ? '（すでにあった ' + res.skipped + ' 件はそのまま）' : ''));
+}
+
+/* ======================= Start ======================= */
+route();
+
+/* ---------------- PWA: Service Worker 登録と更新通知 ---------------- */
+(function registerSW(){
+  if (!('serviceWorker' in navigator)) return;
+  if (location.protocol !== 'https:' && location.protocol !== 'http:') return;
+  const hadController = !!navigator.serviceWorker.controller;
+  let notified = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || notified) return;
+    notified = true;
+    if (currentRoute().name === 'survey' && survey && !survey.done && survey.step > 0) return; // don't interrupt a patient mid-survey
+    toast('新しいバージョンがあります。', {label:'アプリを更新', fn: () => location.reload()});
+  });
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', {scope:'./'}).then(reg => {
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+})();
+</script></body>
+</html>
