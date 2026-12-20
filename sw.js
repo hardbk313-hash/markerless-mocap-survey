@@ -1,6 +1,6 @@
 /* 人工関節術後 リハビリ満足度アンケート — offline cache (scope = this folder only) */
 const CACHE_PREFIX = 'markerless-mocap-survey-pwa-';
-const CACHE = CACHE_PREFIX + 'v1-1';
+const CACHE = CACHE_PREFIX + 'v1-2';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));

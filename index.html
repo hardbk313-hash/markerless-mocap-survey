@@ -302,7 +302,7 @@ code{background:#eeeff6;border-radius:6px;padding:1px 6px;font-size:.92em}
 <div id="modal"></div>
 <script>
 'use strict';
-const APP_VERSION = 'v1.1';
+const APP_VERSION = 'v1.2';
 const DB_NAME = 'markerless_mocap_survey_db', STORE = 'responses', LS_KEY = 'markerless_mocap_survey_responses';
 const APP_TITLE = '人工関節術後 リハビリ満足度アンケート';
 
@@ -317,17 +317,8 @@ const GROUPS = [
   {v:'mocap', label:'動作解析あり', sub:'マーカーレス動作解析アプリを使用したリハビリ'},
   {v:'none', label:'動作解析なし', sub:'通常のリハビリ'},
 ];
-const EXPLAINED = [
-  {v:'explained', label:'説明済み（結果質問あり）'},
-  {v:'not_explained', label:'未説明（結果質問スキップ）'},
-];
 function procLabel(v){ const p = PROCEDURES.find(p => p.v === v); return p ? p.label : (v || ''); }
 function groupLabel(r){ return r.mocapGroup === 'none' ? '動作解析なし' : '動作解析あり'; }
-function explainedLabel(r){
-  if (r.legacyV10) return (r.explainedStatus === 'not_explained' ? '未説明' : (r.part2Skipped ? '説明済み（スキップ）' : '説明済み')) + '・v1.0';
-  if (r.mocapGroup === 'none') return '対象外';
-  return r.explainedStatus === 'not_explained' ? '未説明' : '説明済み';
-}
 
 // 5-point agreement scale, buttons ordered 5 → 1 (top to bottom on phones)
 const SCALE = [
@@ -347,12 +338,11 @@ const PARTS = [
   ]},
   {id:2, name:'パート2', title:'マーカーレス動作解析について', short:'動作解析', items:[
     {k:'q6',  n:6,  t:'動作解析の測定手順や説明はわかりやすかったですか？', s:'測定手順のわかりやすさ'},
-    {k:'q7',  n:7,  t:'体にセンサーやマーカーを付けずに測定できたことは、負担が少なく感じましたか？', s:'センサーなしの負担軽減'},
-    {k:'q8',  n:8,  t:'測定にかかった時間や動作中の負担・不安（転倒の怖さなど）は少なかったですか？', s:'測定の負担・安心感'},
-    {k:'q9',  n:9,  t:'カメラで撮影されることへの抵抗感やプライバシーの不安はありませんでしたか？', s:'撮影の安心感'},
-    {k:'q10', n:10, t:'解析結果（映像やグラフなど）はわかりやすかったですか？', s:'解析結果のわかりやすさ', needsExplanation:true},
-    {k:'q11', n:11, t:'術前と術後1年目の動作解析を比較して見ることで、回復の実感が深まりましたか？', s:'比較による回復実感', needsExplanation:true},
-    {k:'q12', n:12, t:'今後も同じ方法で動作解析を受けてもよいと思いますか？', s:'継続受検の意向'},
+    {k:'q7',  n:7,  t:'測定にかかった時間や動作中の負担・不安（転倒の怖さなど）は少なかったですか？', s:'測定の負担・安心感'},
+    {k:'q8',  n:8,  t:'カメラで撮影されることへの抵抗感やプライバシーの不安はありませんでしたか？', s:'撮影の安心感'},
+    {k:'q9',  n:9,  t:'解析結果（映像やグラフなど）はわかりやすかったですか？', s:'解析結果のわかりやすさ'},
+    {k:'q10', n:10, t:'術前と術後1年目の動作解析を比較して見ることで、回復の実感が深まりましたか？', s:'比較による回復実感'},
+    {k:'q11', n:11, t:'今後も同じ方法で動作解析を受けてもよいと思いますか？', s:'継続受検の意向'},
   ]},
 ];
 const ITEMS = PARTS.flatMap(p => p.items.map(it => Object.assign({part:p.id, partName:p.name, partTitle:p.title}, it)));
@@ -441,10 +431,18 @@ const Store = {
   },
   backend(){ return useLS ? 'localStorage' : 'IndexedDB'; }
 };
-// Records written by v1.0 are converted on read (kept in storage untouched) so they display as legacy v1.0 data.
-function normalizeStored(r){ try { return (r && isV10Record(r)) ? (sanitizeRecord(r) || r) : r; } catch (e) { return r; } }
+// Records written by older versions are converted on read (kept in storage untouched).
+function normalizeStored(r){ try { return (r && (isV10Record(r) || isV11Record(r))) ? (sanitizeRecord(r) || r) : r; } catch (e) { return r; } }
+// v1.1 records: schemaVersion 2, Part 2 = q6..q12 (q7 = removed sensor/marker question).
+function isV11Record(r){
+  if (isV10Record(r)) return false;
+  if (r.schemaVersion === 3 || (typeof r.schemaVersion === 'number' && r.schemaVersion > 3)) return false;
+  if (r.schemaVersion === 2 || r.legacyV11 === true) return true;
+  if (typeof r.appVersion === 'string' && r.appVersion.startsWith('v1.1')) return true;
+  return false;
+}
 function isV10Record(r){
-  if (r.schemaVersion === 2 || r.mocapGroup === 'mocap' || r.mocapGroup === 'none') return false;
+  if (r.schemaVersion === 2 || r.schemaVersion === 3 || r.legacyV11 === true || r.mocapGroup === 'mocap' || r.mocapGroup === 'none') return false;
   if (r.legacyV10 === true) return true;
   if (typeof r.appVersion === 'string' && r.appVersion.startsWith('v1.0')) return true;
   return !!(r.answers && typeof r.answers === 'object' && 'q13' in r.answers);
@@ -478,13 +476,21 @@ function sanitizeRecord(r){
       part2Skipped: r.explainedStatus === 'not_explained' || r.part2Skipped === true,
       answers, legacyAnswers});
   }
-  const answers = {};
-  for (const it of ITEMS) { const v = Number(src[it.k]); answers[it.k] = (Number.isInteger(v) && v >= 1 && v <= 5) ? v : null; }
+  const likert = v => { v = Number(v); return (Number.isInteger(v) && v >= 1 && v <= 5) ? v : null; };
   const mocapGroup = r.mocapGroup === 'none' ? 'none' : 'mocap';
-  let explainedStatus = r.explainedStatus === 'not_explained' ? 'not_explained' : 'explained';
-  if (mocapGroup === 'none') { explainedStatus = 'na'; for (const it of P2_ITEMS) answers[it.k] = null; }
-  else if (explainedStatus === 'not_explained') { answers.q10 = null; answers.q11 = null; }
-  return Object.assign(base, {schemaVersion: 2, legacyV10: false, mocapGroup, explainedStatus, part2Skipped: explainedStatus === 'not_explained', answers});
+  const answers = {};
+  if (isV11Record(r)) {
+    // v1.1 Part 2 answers are renumbered: old q6 -> q6, old q8..q12 -> q7..q11; old q7 (sensor/marker question) is dropped.
+    const src2 = (r.legacyV11 && r.v11Answers && typeof r.v11Answers === 'object') ? r.v11Answers : src;
+    for (const it of P1_ITEMS) answers[it.k] = likert(src2[it.k]);
+    const map = {q6:'q6', q7:'q8', q8:'q9', q9:'q10', q10:'q11', q11:'q12'};
+    for (const it of P2_ITEMS) answers[it.k] = mocapGroup === 'none' ? null : likert(src2[map[it.k]]);
+    return Object.assign(base, {schemaVersion: 2, legacyV10: false, legacyV11: true, mocapGroup, answers, v11Answers: Object.assign({}, src2),
+      explainedStatus: mocapGroup === 'none' ? 'na' : (r.explainedStatus === 'not_explained' ? 'not_explained' : 'explained')});
+  }
+  for (const it of ITEMS) answers[it.k] = likert(src[it.k]);
+  if (mocapGroup === 'none') for (const it of P2_ITEMS) answers[it.k] = null;
+  return Object.assign(base, {schemaVersion: 3, legacyV10: false, legacyV11: false, mocapGroup, answers});
 }
 
 
@@ -603,14 +609,14 @@ function renderHome(){
       h('div', {class:'lead', style:'margin-top:14px'}, '人工関節手術（THA・TKA）から1年たった方へ', h('br'), 'これまでのリハビリテーションについてお聞かせください。')),
     h('div', {class:'startbox'},
       h('button', {class:'btn primary big', id:'start-btn', onclick:() => { survey = newSurvey(); go('#/survey'); }}, 'アンケートをはじめる（スタッフ入力へ） ▶'),
-      h('div', {class:'muted small'}, '5〜12問＋自由記述　所要時間の目安 2〜4分')),
+      h('div', {class:'muted small'}, '5〜11問＋自由記述　所要時間の目安 2〜4分')),
     h('div', {class:'parts two'},
       h('div', {class:'part'},
         h('div', {class:'pt'}, 'パート1：リハビリ全般の満足度・効果の実感'),
         h('div', {class:'pd'}, '5問（すべての方）')),
       h('div', {class:'part'},
         h('div', {class:'pt'}, 'パート2：マーカーレス動作解析について'),
-        h('div', {class:'pd'}, '7問（動作解析を受けた方のみ）'))),
+        h('div', {class:'pd'}, '6問（動作解析を受けた方のみ）'))),
     h('div', {class:'card', style:'font-size:17px'},
       h('div', null, h('strong', null, 'スタッフの方へ：'), '最初の画面で病院ID（患者ID）・対象関節・年代・リハビリ群（動作解析の有無）を入力してから、患者さんにお渡しください。'),
       h('div', {class:'muted', style:'margin-top:4px'}, '回答はこの端末内にのみ保存され、外部へ送信されません。')),
@@ -620,7 +626,7 @@ function renderHome(){
 
 /* ======================= Survey ======================= */
 function newSurvey(){
-  return {step:0, pos:0, hospitalId:'', procedure:'', age:'', group:'', explained:'explained', consent:false, consentTimestamp:null,
+  return {step:0, pos:0, hospitalId:'', procedure:'', age:'', group:'', consent:false, consentTimestamp:null,
     answers:{}, freeText:'', done:false, saving:false, errors:{}, hint:''};
 }
 function surveyTopbar(){
@@ -632,7 +638,7 @@ function surveyTopbar(){
 function screens(){
   const s = survey;
   const list = P1_ITEMS.slice();
-  if (s.group === 'mocap') for (const it of P2_ITEMS) if (!(it.needsExplanation && s.explained === 'not_explained')) list.push(it);
+  if (s.group === 'mocap') for (const it of P2_ITEMS) list.push(it);
   return list.concat(['free']);
 }
 function renderSurvey(){
@@ -677,8 +683,6 @@ function renderStaff(){
   const groupOpts = GROUPS.map(g => h('button', {type:'button', class:'opt gopt' + (s.group === g.v ? ' sel' : ''), 'data-group':g.v, 'aria-pressed': s.group === g.v,
     onclick:() => { s.group = g.v; if (s.errors) s.errors.group = false; renderStaff(); }},
     h('span', {class:'gl'}, g.label), h('span', {class:'gs'}, '（' + g.sub + '）')));
-  const expOpts = EXPLAINED.map(x => h('button', {type:'button', class:'opt' + (s.explained === x.v ? ' sel' : ''), 'data-exp':x.v, 'aria-pressed': s.explained === x.v,
-    onclick:() => { s.explained = x.v; renderStaff(); }}, x.label));
   const e = s.errors || {};
   app.replaceChildren(h('div', {class:'wrap'},
     surveyTopbar(),
@@ -697,8 +701,6 @@ function renderStaff(){
         e.age ? h('div', {class:'err', id:'err-age'}, '※ 年代をお選びください。') : null),
       h('div', {class:'field'}, h('div', {class:'lbl'}, 'リハビリ群（動作解析の有無）', h('span', {class:'req'}, '必須')), h('div', {class:'opts', id:'group-opts'}, groupOpts),
         e.group ? h('div', {class:'err', id:'err-group'}, '※ リハビリ群（動作解析の有無）をお選びください。') : null),
-      s.group === 'mocap' ? h('div', {class:'field', id:'exp-field'}, h('div', {class:'lbl'}, '解析結果の説明状況'), h('div', {class:'opts'}, expOpts),
-        h('div', {class:'hint'}, '「未説明」を選ぶと、患者さんの画面では解析結果についての2問（問10・問11）が自動的に飛ばされます。')) : null,
       s.group === 'none' ? h('div', {class:'hint', id:'exp-na', style:'margin-top:-6px'}, '「動作解析なし」の方は、パート1（5問）と自由記述のみにお答えいただきます。') : null,
       h('div', {class:'nav'},
         h('button', {class:'btn ghost', id:'back-home', onclick:() => go('#/')}, 'トップへ戻る'),
@@ -793,16 +795,13 @@ async function submitSurvey(){
   const answers = {};
   for (const it of P1_ITEMS) answers[it.k] = s.answers[it.k] || null;
   for (const it of P2_ITEMS) {
-    const skipped = s.group !== 'mocap' || (it.needsExplanation && s.explained === 'not_explained');
-    answers[it.k] = skipped ? null : (s.answers[it.k] || null);
+    answers[it.k] = s.group !== 'mocap' ? null : (s.answers[it.k] || null);
   }
   const now = new Date().toISOString();
   const rec = {
-    id: uuid(), schemaVersion: 2, legacyV10: false,
+    id: uuid(), schemaVersion: 3, legacyV10: false, legacyV11: false,
     hospitalId: s.hospitalId, procedure: s.procedure, ageGroup: s.age,
     mocapGroup: s.group === 'none' ? 'none' : 'mocap',
-    explainedStatus: s.group === 'none' ? 'na' : s.explained,
-    part2Skipped: s.group === 'mocap' && s.explained === 'not_explained',
     consented: true, consentTimestamp: s.consentTimestamp || now,
     answers, freeText: (s.freeText || '').trim(),
     submittedAt: now, timestamp: now, isSample: false, appVersion: APP_VERSION,
@@ -838,9 +837,10 @@ async function renderAdmin(){
   allRecords = await Store.all();
   drawAdmin();
 }
-const isV11 = r => !r.legacyV10;
+const isCurrent = r => !r.legacyV10;
+function versionLabel(r){ return r.legacyV10 ? 'v1.0' : (r.legacyV11 ? 'v1.1' : 'v1.2'); }
 function recsForStats(){
-  return allRecords.filter(isV11).filter(r => (adminState.includeSample || !r.isSample) && (adminState.proc === 'all' || r.procedure === adminState.proc));
+  return allRecords.filter(isCurrent).filter(r => (adminState.includeSample || !r.isSample) && (adminState.proc === 'all' || r.procedure === adminState.proc));
 }
 function vals(recs, k){ return recs.map(r => r.answers && r.answers[k]).filter(v => Number.isInteger(v)); }
 function mean(a){ return a.length ? a.reduce((x, y) => x + y, 0) / a.length : null; }
@@ -853,6 +853,7 @@ function groupMean(recs, g){ return mean(recs.filter(r => r.mocapGroup === g).ma
 function drawAdmin(){
   const samples = allRecords.filter(r => r.isSample).length;
   const legacy = allRecords.filter(r => r.legacyV10).length;
+  const legacy11 = allRecords.filter(r => r.legacyV11).length;
   app.replaceChildren(h('div', {class:'wrap admin'},
     h('div', {class:'topbar'},
       h('div', {class:'brand'}, 'スタッフ集計画面　' + APP_VERSION),
@@ -863,6 +864,7 @@ function drawAdmin(){
     samples ? h('div', {class:'notice', id:'sample-notice'},
       h('strong', null, 'サンプルデータ（動作確認用）が ' + samples + ' 件含まれています。'), ' 実際の運用を始める前に、',
       h('button', {class:'btn danger sm', id:'del-samples-top', style:'margin-left:6px', onclick:deleteSamples}, 'サンプルデータをすべて削除'), ' を押してください。') : null,
+    legacy11 ? h('div', {class:'notice', id:'legacy11-notice'}, 'v1.1の回答が ' + legacy11 + ' 件あります。v1.2で削除した「センサーなしの負担軽減」の回答を除き、パート2の回答を新しい問番号（問6〜問11）に読み替えて集計に含めています。') : null,
     legacy ? h('div', {class:'notice', id:'legacy-notice'}, 'v1.0（旧形式）の回答が ' + legacy + ' 件あります。質問内容が異なるため、集計・グラフには含めず、回答一覧とCSVに「v1.0」として表示します。') : null,
     h('div', {class:'tabs', role:'tablist'},
       [['summary','集計・2群比較'], ['list','回答一覧'], ['data','データ出力・管理']].map(([k, t]) =>
@@ -904,7 +906,7 @@ function summaryTab(){
       kpi('平均スコア差（あり − なし）', diff == null ? '－' : (diff > 0 ? '+' : '') + diff.toFixed(2), 'パート1平均の差', 'kpi-diff')),
     h('div', {class:'charts'},
       h('div', {class:'chartbox'}, h('h3', null, '2群比較：パート1 リハビリ全般の満足度・効果の実感（1〜5）'), compareChart(M, N)),
-      h('div', {class:'chartbox'}, h('h3', null, '動作解析あり群の個別質問（パート2：問6〜問12）（1〜5）'), part2Chart(M))),
+      h('div', {class:'chartbox'}, h('h3', null, '動作解析あり群の個別質問（パート2：問6〜問11）（1〜5）'), part2Chart(M))),
     h('div', {class:'muted small', style:'margin-top:8px'}, '※ 平均は、その項目に回答した人数（n）で計算しています。リハビリ平均はパート1（問1〜問5）の平均です。'));
 }
 
@@ -958,15 +960,14 @@ function listTab(){
     recs.length ? h('div', {class:'scroll'},
       h('table', {class:'listtable', id:'list-table'},
         h('thead', null, h('tr', null,
-          ['病院ID', '回答日時', '群', '術式', '年代', '説明状況', 'リハビリ平均（P1）', '動作解析平均（P2）', '自由記述'].map(t => h('th', null, t)),
+          ['病院ID', '回答日時', '群', '術式', '年代', 'リハビリ平均（P1）', '動作解析平均（P2）', '自由記述'].map(t => h('th', null, t)),
           h('th', null, '削除'))),
         h('tbody', null, recs.map(r => h('tr', {'data-id':r.id, 'data-hid':r.hospitalId, 'data-group':r.mocapGroup},
-          h('td', {class:'hid'}, r.hospitalId, r.isSample ? h('span', {class:'sample-badge'}, 'サンプル') : null, r.legacyV10 ? h('span', {class:'sample-badge legacy-badge'}, 'v1.0') : null),
+          h('td', {class:'hid'}, r.hospitalId, r.isSample ? h('span', {class:'sample-badge'}, 'サンプル') : null, r.legacyV10 ? h('span', {class:'sample-badge legacy-badge'}, 'v1.0') : null, r.legacyV11 ? h('span', {class:'sample-badge legacy-badge'}, 'v1.1') : null),
           h('td', {class:'nowrap'}, fmtStamp(r.submittedAt)),
           h('td', null, h('span', {class:'chip ' + (r.mocapGroup === 'none' ? 'g-none' : 'g-mocap')}, groupLabel(r))),
           h('td', {class:'proc'}, r.procedure),
           h('td', {class:'nowrap'}, r.ageGroup),
-          h('td', null, h('span', {class:'chip ' + (r.explainedStatus === 'explained' ? 'done' : 'none')}, explainedLabel(r))),
           h('td', null, r.legacyV10 ? '－' : f2(partMean(r, 1))),
           h('td', null, r.legacyV10 || r.mocapGroup === 'none' ? '－' : f2(partMean(r, 2))),
           h('td', {class:'free', title:r.freeText || ''}, preview(r.freeText)),
@@ -1040,18 +1041,18 @@ function downloadCSV(rows, name){
 function exportCSV(){
   const recs = allRecords.slice().sort(byTime);
   const legacy = recs.some(r => r.legacyV10);
-  const head = ['回答ID', '群（動作解析あり/なし）', '群コード', '病院ID', '回答日時', '術式コード', '術式', '年代', '説明状況', '同意', '同意日時']
+  const head = ['回答ID', '群（動作解析あり/なし）', '群コード', '病院ID', '回答日時', '術式コード', '術式', '年代', '同意', '同意日時']
     .concat(P1_ITEMS.map(it => CIRCLED[it.n] + it.t), ['リハビリ平均（パート1）'])
     .concat(P2_ITEMS.map(it => CIRCLED[it.n] + it.t), ['動作解析平均（パート2）', '自由記述', 'サンプル', 'データ形式'])
     .concat(legacy ? V10_KEYS.map(k => 'v1.0_' + k.toUpperCase()) : []);
   const rows = recs.map(r => {
     const row = [r.id, groupLabel(r), r.mocapGroup, hidCell(r.hospitalId), fmtStamp(r.submittedAt), r.procedure, procLabel(r.procedure), r.ageGroup,
-      explainedLabel(r), r.consented ? '同意' : '', r.consentTimestamp ? fmtStamp(r.consentTimestamp) : ''];
+      r.consented ? '同意' : '', r.consentTimestamp ? fmtStamp(r.consentTimestamp) : ''];
     if (r.legacyV10) {
       return row.concat(P1_ITEMS.map(() => ''), [''], P2_ITEMS.map(() => ''), ['', r.freeText, r.isSample ? 'サンプル' : '', 'v1.0'], V10_KEYS.map(k => Number.isInteger(r.legacyAnswers[k]) ? r.legacyAnswers[k] : ''));
     }
     return row.concat(P1_ITEMS.map(it => Number.isInteger(r.answers[it.k]) ? r.answers[it.k] : ''), [fmtNum(partMean(r, 1))])
-      .concat(P2_ITEMS.map(it => Number.isInteger(r.answers[it.k]) ? r.answers[it.k] : ''), [r.mocapGroup === 'none' ? '' : fmtNum(partMean(r, 2)), r.freeText, r.isSample ? 'サンプル' : '', 'v1.1'])
+      .concat(P2_ITEMS.map(it => Number.isInteger(r.answers[it.k]) ? r.answers[it.k] : ''), [r.mocapGroup === 'none' ? '' : fmtNum(partMean(r, 2)), r.freeText, r.isSample ? 'サンプル' : '', versionLabel(r)])
       .concat(legacy ? V10_KEYS.map(() => '') : []);
   });
   downloadCSV([head, ...rows], 'リハビリ満足度アンケート');
@@ -1084,21 +1085,20 @@ function sampleRecords(){
   const rnd = mulberry32(20261221);
   const pick = base => { const v = Math.round(base + (rnd() - 0.5) * 2.2); return Math.max(1, Math.min(5, v)); };
   const plan = [
-    ['00100001','THA','70代','mocap','explained'], ['00100002','TKA','70代','mocap','explained'], ['00100003','TKA','80代以上','mocap','not_explained'],
-    ['00100004','THA','60代','mocap','explained'], ['00100005','TKA','60代','mocap','explained'], ['00100006','THA','50代以下','mocap','not_explained'],
-    ['00100007','TKA','70代','none',''], ['00100008','その他','80代以上','none',''], ['00100009','THA','70代','none',''],
-    ['00100010','TKA','60代','none',''], ['00100011','THA','80代以上','none',''], ['00100012','TKA','70代','none',''],
+    ['00100001','THA','70代','mocap'], ['00100002','TKA','70代','mocap'], ['00100003','TKA','80代以上','mocap'],
+    ['00100004','THA','60代','mocap'], ['00100005','TKA','60代','mocap'], ['00100006','THA','50代以下','mocap'],
+    ['00100007','TKA','70代','none'], ['00100008','その他','80代以上','none'], ['00100009','THA','70代','none'],
+    ['00100010','TKA','60代','none'], ['00100011','THA','80代以上','none'], ['00100012','TKA','70代','none'],
   ];
-  const comments = ['映像で歩き方を見られてよくわかりました。', '結果の説明がわかりやすかったです。', '', 'センサーがなく楽でした。', '', '', 'リハビリの先生が丁寧でした。', '', 'もう少し回数がほしかったです。', '', '階段が楽になりました。', ''];
+  const comments = ['映像で歩き方を見られてよくわかりました。', '結果の説明がわかりやすかったです。', '', '測定は思ったより簡単でした。', '', '', 'リハビリの先生が丁寧でした。', '', 'もう少し回数がほしかったです。', '', '階段が楽になりました。', ''];
   const day = 24 * 3600 * 1000, now = Date.now();
-  return plan.map(([hid, proc, age, grp, exp], i) => {
+  return plan.map(([hid, proc, age, grp], i) => {
     const base = grp === 'mocap' ? 4.0 + rnd() * 0.8 : 3.2 + rnd() * 0.8;
     const answers = {};
     P1_ITEMS.forEach(it => { answers[it.k] = pick(base); });
-    P2_ITEMS.forEach(it => { answers[it.k] = (grp === 'none' || (exp === 'not_explained' && it.needsExplanation)) ? null : pick(base + 0.1); });
+    P2_ITEMS.forEach(it => { answers[it.k] = grp === 'none' ? null : pick(base + 0.1); });
     const t = new Date(now - (70 - i * 5) * day).toISOString();
-    return {id:'sample-rehab-' + hid, schemaVersion:2, legacyV10:false, hospitalId:hid, procedure:proc, ageGroup:age, mocapGroup:grp,
-      explainedStatus: grp === 'none' ? 'na' : exp, part2Skipped: exp === 'not_explained',
+    return {id:'sample-rehab-' + hid, schemaVersion:3, legacyV10:false, legacyV11:false, hospitalId:hid, procedure:proc, ageGroup:age, mocapGroup:grp,
       consented:true, consentTimestamp:t, answers, freeText:comments[i], submittedAt:t, timestamp:t, isSample:true, appVersion:APP_VERSION};
   });
 }
@@ -1129,5 +1129,4 @@ route();
     }).catch(() => {});
   });
 })();
-</script></body>
-</html>
+</script>
