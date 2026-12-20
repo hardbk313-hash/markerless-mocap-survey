@@ -1,7 +1,7 @@
 {
-  "name": "マーカーレス動作解析 患者アンケート（術後1年目）",
-  "short_name": "動作解析アンケート",
-  "description": "人工関節手術（THA・TKA）術後1年目の患者さん向け マーカーレス動作解析アンケート（端末内保存・オフライン動作）",
+  "name": "人工関節術後 リハビリ満足度アンケート",
+  "short_name": "リハビリ満足度",
+  "description": "人工関節手術（THA・TKA）術後1年目の患者さん向け リハビリ満足度アンケート（端末内保存・オフライン動作）",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -10,8 +10,22 @@
   "theme_color": "#4338ca",
   "lang": "ja",
   "icons": [
-    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "./apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
   ]
 }

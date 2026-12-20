@@ -1,6 +1,6 @@
-/* マーカーレス動作解析 患者アンケート（術後1年目） — offline cache (scope = this folder only) */
+/* 人工関節術後 リハビリ満足度アンケート — offline cache (scope = this folder only) */
 const CACHE_PREFIX = 'markerless-mocap-survey-pwa-';
-const CACHE = CACHE_PREFIX + 'v1-0';
+const CACHE = CACHE_PREFIX + 'v1-1';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './apple-touch-icon.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
@@ -15,15 +15,17 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
-    if (req.mode === 'navigate') {
-      const hit = (await cache.match('./index.html')) || (await cache.match('./'));
-      if (hit) return hit;
-    }
-    const hit = await cache.match(req, { ignoreSearch: true });
-    if (hit) return hit;
-    try { return await fetch(req); } catch (err) {
-      if (req.mode === 'navigate') { const f = await cache.match('./index.html'); if (f) return f; }
-      return Response.error();
+    try {
+      const res = await fetch(req.mode === 'navigate' ? new Request(req, { cache: 'no-cache' }) : req);
+      if (res && res.ok) { cache.put(req.mode === 'navigate' ? './index.html' : req, res.clone()).catch(() => {}); return res; }
+      throw new Error('bad response');
+    } catch (err) {
+      if (req.mode === 'navigate') {
+        const f = (await cache.match('./index.html')) || (await cache.match('./'));
+        if (f) return f;
+      }
+      const hit = await cache.match(req, { ignoreSearch: true });
+      return hit || Response.error();
     }
   })());
 });
